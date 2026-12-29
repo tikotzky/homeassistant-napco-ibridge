@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.5](https://github.com/tikotzky/homeassistant-napco-ibridge/compare/v0.1.4...v0.1.5) (2026-12-29)
+
+
+### Features
+
+* **service-actions:** add SavedCode key to send_keys ([#47](https://github.com/tikotzky/homeassistant-napco-ibridge/issues/47)) ([8b900e3](https://github.com/tikotzky/homeassistant-napco-ibridge/commit/8b900e38fad2691b19158288c4aa75239bcd7f69))
+
 ## [0.1.4](https://github.com/tikotzky/homeassistant-napco-ibridge/compare/v0.1.3...v0.1.4) (2026-07-13)
 
 
