@@ -62,6 +62,16 @@ data:
     - ButtonOnOffEnter
 ```
 
+To type the user code saved in the integration's settings without writing the digits, use `SavedCode` in place of them. It works anywhere in the list and fails with an error when no code is saved:
+
+```yaml
+action: napco_ibridge.send_keys
+data:
+  keys:
+    - SavedCode
+    - ButtonReset
+```
+
 The action also accepts raw integer button codes for power users. Available button names: `Button0`–`Button9`, `ButtonStar`, `ButtonBreak`, `ButtonStartBreak`, `ButtonShift0`–`ButtonShift9`, `ButtonOnOffEnter`, `ButtonOnOffEnter2`, `ButtonReset`, `ButtonNext`, `ButtonYes`, `ButtonInteriorStay`, `ButtonInteriorStayLong`, `ButtonPrev`, `ButtonNo`, `ButtonInstantAway`, `ButtonInstantAwayLong`, `ButtonBypass`, `ButtonF`, `ButtonA`, `ButtonP`, `ButtonFunctionMenu`, `ButtonZoneDirectory`, `ButtonLongPrefix`.
 
 ## Installation
