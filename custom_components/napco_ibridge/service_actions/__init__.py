@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 import voluptuous as vol
 
 from custom_components.napco_ibridge.api import BUTTONS, DIGIT_BUTTONS, NapcoIbridgeApiClientCommunicationError
-from custom_components.napco_ibridge.const import DOMAIN, LOGGER
+from custom_components.napco_ibridge.const import CONF_CODE, DOMAIN, LOGGER
 from homeassistant.const import ATTR_DEVICE_ID
 from homeassistant.core import ServiceCall
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -39,8 +39,18 @@ CODE_ACTION_BUTTONS: tuple[str, ...] = (
 )
 
 
-def _coerce_key(value: Any) -> int:
-    """Accept a button name or a raw integer code; return the wire-byte value."""
+# Stands for the user code saved in the integration's settings, so a script
+# can type the code without holding the digits itself.
+SAVED_CODE_KEY = "SavedCode"
+
+
+def _coerce_key(value: Any) -> int | str:
+    """Accept a button name or a raw integer code; return the wire-byte value.
+
+    The saved-code placeholder is kept as is and expanded when the action runs.
+    """
+    if value == SAVED_CODE_KEY:
+        return SAVED_CODE_KEY
     if isinstance(value, str):
         if value in BUTTONS:
             return BUTTONS[value]
@@ -53,6 +63,25 @@ def _coerce_key(value: Any) -> int:
         return value
     msg = f"Keys must be button names or integer codes, got {type(value).__name__}"
     raise vol.Invalid(msg)
+
+
+def expand_saved_code(keys: list[int | str], saved_code: str | None) -> list[int]:
+    """Replace each saved-code placeholder with the saved code's digit buttons."""
+    if SAVED_CODE_KEY not in keys:
+        return [key for key in keys if isinstance(key, int)]
+    if not saved_code or not saved_code.isdigit():
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="code_required",
+        )
+    digits = [BUTTONS[DIGIT_BUTTONS[int(d)]] for d in saved_code]
+    sequence: list[int] = []
+    for key in keys:
+        if isinstance(key, int):
+            sequence.append(key)
+        else:
+            sequence.extend(digits)
+    return sequence
 
 
 def _coerce_action(value: Any) -> str:
@@ -121,9 +150,9 @@ def _resolve_entry(hass: HomeAssistant, call: ServiceCall) -> NapcoIbridgeConfig
 async def async_setup_services(hass: HomeAssistant) -> None:
     async def handle_send_keys(call: ServiceCall) -> None:
         entry = _resolve_entry(hass, call)
-        keys = call.data[ATTR_KEYS]
+        keys = expand_saved_code(call.data[ATTR_KEYS], entry.data.get(CONF_CODE))
         try:
-            await entry.runtime_data.client.async_send_keys(list(keys))
+            await entry.runtime_data.client.async_send_keys(keys)
         except NapcoIbridgeApiClientCommunicationError as err:
             LOGGER.exception("send_keys failed")
             raise HomeAssistantError(

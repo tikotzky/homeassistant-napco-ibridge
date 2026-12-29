@@ -133,7 +133,7 @@
         },
         "keys": {
           "name": "Keys",
-          "description": "Ordered list of buttons. Each chip is one keystroke and the same button can be added multiple times."
+          "description": "Ordered list of buttons. Each chip is one keystroke and the same button can be added multiple times. SavedCode types the user code saved in the integration's settings."
         }
       }
     }

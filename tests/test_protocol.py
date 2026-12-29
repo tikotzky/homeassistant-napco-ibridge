@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from custom_components.napco_ibridge.api.client import (
     BUTTONS,
     _append_checksum,
@@ -11,6 +13,8 @@ from custom_components.napco_ibridge.api.client import (
     _status_buffer,
 )
 from custom_components.napco_ibridge.const import ARM_STATE_AWAY, ARM_STATE_DISARM, ARM_STATE_NOT_READY, ARM_STATE_STAY
+from custom_components.napco_ibridge.service_actions import SAVED_CODE_KEY, SEND_KEYS_SCHEMA, expand_saved_code
+from homeassistant.exceptions import ServiceValidationError
 
 
 def test_status_buffer_matches_reference() -> None:
@@ -73,3 +77,29 @@ def test_parse_frame_decodes_led_block() -> None:
     assert delta is not None
     assert delta["fire_led"] == "On"
     assert delta["armed_led"] == "On"
+
+
+def test_expand_saved_code_replaces_placeholder_with_digit_buttons() -> None:
+    keys = [SAVED_CODE_KEY, BUTTONS["ButtonReset"]]
+    assert expand_saved_code(keys, "1905") == [
+        BUTTONS["Button1"],
+        BUTTONS["Button9"],
+        BUTTONS["Button0"],
+        BUTTONS["Button5"],
+        BUTTONS["ButtonReset"],
+    ]
+
+
+def test_expand_saved_code_leaves_plain_keys_alone() -> None:
+    keys = [BUTTONS["Button1"], BUTTONS["ButtonOnOffEnter"]]
+    assert expand_saved_code(keys, None) == keys
+
+
+def test_expand_saved_code_needs_a_saved_code() -> None:
+    with pytest.raises(ServiceValidationError):
+        expand_saved_code([SAVED_CODE_KEY, BUTTONS["ButtonReset"]], None)
+
+
+def test_send_keys_schema_accepts_saved_code() -> None:
+    data = SEND_KEYS_SCHEMA({"keys": ["SavedCode", "ButtonReset"]})
+    assert data["keys"] == [SAVED_CODE_KEY, BUTTONS["ButtonReset"]]
